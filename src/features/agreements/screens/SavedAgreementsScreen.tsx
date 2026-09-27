@@ -1,4 +1,4 @@
-import React, {useCallback} from 'react';
+import React, {useCallback, useRef} from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useFocusEffect} from '@react-navigation/native';
 import {useSavedAgreements} from '../hooks/useSavedAgreements';
 import {AgreementCard} from '../components/AgreementCard';
 import {SavedFileGroup, FileType} from '../../../services/api/endpoints/agreements.api';
@@ -240,6 +241,18 @@ export function SavedAgreementsScreen() {
     deleteAgreement,
     deleteFile,
   } = useSavedAgreements();
+
+  const hasFocusedOnceRef = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedOnceRef.current) {
+        hasFocusedOnceRef.current = true;
+        return;
+      }
+      refresh();
+    }, [refresh]),
+  );
 
   const handleDeleteAgreement = useCallback(
     async (agreement: SavedFileGroup) => {

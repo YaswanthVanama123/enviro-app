@@ -38,6 +38,11 @@ export type RootStackParamList = {
     documentType?: 'agreement' | 'version' | 'manual-upload' | 'auto-detect';
     fileName?: string;
   };
+  Signatures: undefined;
+  SignatureRoom: {
+    agreementId: string;
+    agreementTitle?: string;
+  };
 };
 
 export type TabParamList = {

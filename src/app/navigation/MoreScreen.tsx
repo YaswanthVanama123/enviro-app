@@ -21,13 +21,24 @@ interface QuickAction {
   route: keyof RootStackParamList;
 }
 
+const SIGNATURES_ACTION: QuickAction = {
+  labelKey: 'more.actions.signatures',
+  descKey: 'more.actions.signaturesDesc',
+  icon: 'create-outline',
+  iconColor: Colors.primary,
+  iconBg: Colors.primaryLight,
+  route: 'Signatures',
+};
+
 const EMPLOYEE_ACTIONS: QuickAction[] = [
+  SIGNATURES_ACTION,
   {labelKey: 'more.actions.myQuota', descKey: 'more.actions.myQuotaDesc', icon: 'trending-up', iconColor: '#2563eb', iconBg: '#dbeafe', route: 'MyQuota'},
   {labelKey: 'more.actions.myCommissions', descKey: 'more.actions.myCommissionsDesc', icon: 'calculator', iconColor: '#16a34a', iconBg: '#dcfce7', route: 'MyCommissions'},
   {labelKey: 'more.actions.insideSales', descKey: 'more.actions.insideSalesDesc', icon: 'analytics', iconColor: '#d97706', iconBg: '#fef3c7', route: 'MyInsideSales'},
 ];
 
 const ADMIN_ACTIONS: QuickAction[] = [
+  SIGNATURES_ACTION,
   {labelKey: 'more.actions.insideSales', descKey: 'more.actions.insideSalesDescAdmin', icon: 'analytics', iconColor: '#d97706', iconBg: '#fef3c7', route: 'MyInsideSales'},
   {labelKey: 'more.actions.employeeCommissions', descKey: 'more.actions.employeeCommissionsDesc', icon: 'cash-outline', iconColor: '#16a34a', iconBg: '#dcfce7', route: 'AdminCommissions'},
   {labelKey: 'more.actions.adminPanel', descKey: 'more.actions.adminPanelDesc', icon: 'shield-checkmark', iconColor: Colors.primary, iconBg: Colors.primaryLight, route: 'AdminPanel'},

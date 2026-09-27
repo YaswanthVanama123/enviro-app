@@ -416,6 +416,31 @@ export function AgreementCard({agreement, onDelete, onDeleteFile, onRefresh}: Ag
     setShowTaskModal(true);
   }, []);
 
+  const signableFiles = agreement.files.filter(
+    file => (file.fileType === 'version_pdf' || file.fileType === 'main_pdf') && !file.isDeleted,
+  );
+  const signature = agreement.signature || null;
+  const hasSignatureEnvelope = !!signature && signature.totalSigners > 0;
+  const signatureComplete = signature?.status === 'completed';
+  const showSignatureBtn = signableFiles.length > 0 || hasSignatureEnvelope;
+
+  const signatureBtn = signatureComplete
+    ? {style: styles.signedBtn, icon: 'checkmark-circle', label: 'Signed'}
+    : hasSignatureEnvelope
+      ? {
+          style: styles.signingBtn,
+          icon: 'hourglass-outline',
+          label: `Signing ${signature?.signedCount ?? 0}/${signature?.totalSigners ?? 0}`,
+        }
+      : {style: styles.signBtn, icon: 'create-outline', label: 'Ready for Signature'};
+
+  const handleReadyForSignature = useCallback(() => {
+    navigation.navigate('SignatureRoom', {
+      agreementId: agreement.id,
+      agreementTitle: agreement.agreementTitle,
+    });
+  }, [navigation, agreement.id, agreement.agreementTitle]);
+
   const handlePushToProduction = useCallback(async () => {
     setShowPushConfirm(true);
     setPushSummary(null);
@@ -578,6 +603,13 @@ export function AgreementCard({agreement, onDelete, onDeleteFile, onRefresh}: Ag
           showsHorizontalScrollIndicator={false}
           style={styles.cardActionsScroll}
           contentContainerStyle={styles.cardActions}>
+          {showSignatureBtn && (
+            <TouchableOpacity style={signatureBtn.style} onPress={handleReadyForSignature}>
+              <Ionicons name={signatureBtn.icon} size={13} color="#fff" />
+              <Text style={styles.signBtnText}>{signatureBtn.label}</Text>
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity style={styles.editBtn} onPress={handleEdit}>
             <Ionicons name="create-outline" size={13} color="#fff" />
             <Text style={styles.editBtnText}>Edit</Text>
@@ -921,6 +953,34 @@ const styles = StyleSheet.create({
     backgroundColor: '#2563eb',
   },
   editBtnText: {fontSize: 11, fontWeight: '700', color: '#fff', letterSpacing: 0.2},
+  signBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.primary,
+  },
+  signBtnText: {fontSize: 11, fontWeight: '700', color: '#fff', letterSpacing: 0.2},
+  signingBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    backgroundColor: '#d97706',
+  },
+  signedBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    backgroundColor: '#16a34a',
+  },
   taskBtn: {
     flexDirection: 'row',
     alignItems: 'center',

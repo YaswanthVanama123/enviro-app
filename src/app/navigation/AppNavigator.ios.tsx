@@ -11,6 +11,8 @@ import {AdminPanelScreen} from '../../features/admin/screens/AdminPanelScreen';
 import {ServiceAgreementScreen} from '../../features/admin/screens/ServiceAgreementScreen';
 import {TrashScreen} from '../../features/agreements/screens/TrashScreen';
 import {PdfViewerScreen} from '../../features/agreements/screens/PdfViewerScreen';
+import {SignatureRoomScreen} from '../../features/agreements/screens/SignatureRoomScreen';
+import {SignaturesOverviewScreen} from '../../features/agreements/screens/SignaturesOverviewScreen';
 import {EditAgreementScreen} from '../../features/agreements/screens/EditAgreementScreen';
 import {MyCommissionsScreen} from '../../features/commissions/screens/MyCommissionsScreen';
 import {AdminCommissionsScreen} from '../../features/admin/screens/AdminCommissionsScreen';
@@ -79,6 +81,8 @@ export default function AppNavigator() {
             <Stack.Screen name="EditAgreement" component={EditAgreementScreen} />
             <Stack.Screen name="Trash" component={TrashScreen} />
             <Stack.Screen name="PdfViewer" component={PdfViewerScreen} />
+            <Stack.Screen name="Signatures" component={SignaturesOverviewScreen} />
+            <Stack.Screen name="SignatureRoom" component={SignatureRoomScreen} />
             <Stack.Screen name="MyInsideSales" component={MyInsideSalesScreen} />
 
             {isAdmin ? (
