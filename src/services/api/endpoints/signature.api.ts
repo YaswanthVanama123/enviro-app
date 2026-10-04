@@ -313,16 +313,38 @@ export const signatureApi = {
     );
   },
 
-  getSignerImageUrl(agreementId: string, signerId: string): string {
+  getSignerImageUrl(
+    agreementId: string,
+    signerId: string,
+    version?: string | null,
+  ): string {
+    const params = new URLSearchParams();
     const token = apiClient.getToken();
-    const tok = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${API_BASE_URL}${BASE}/agreement/${agreementId}/signers/${signerId}/image${tok}`;
+    if (token) {
+      params.append('token', token);
+    }
+    if (version) {
+      params.append('v', version);
+    }
+    const query = params.toString();
+    return `${API_BASE_URL}${BASE}/agreement/${agreementId}/signers/${signerId}/image${
+      query ? `?${query}` : ''
+    }`;
   },
 
-  getSignedPdfUrl(agreementId: string): string {
+  getSignedPdfUrl(agreementId: string, version?: string | null): string {
+    const params = new URLSearchParams();
     const token = apiClient.getToken();
-    const tok = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${API_BASE_URL}${BASE}/agreement/${agreementId}/signed-pdf${tok}`;
+    if (token) {
+      params.append('token', token);
+    }
+    if (version) {
+      params.append('v', version);
+    }
+    const query = params.toString();
+    return `${API_BASE_URL}${BASE}/agreement/${agreementId}/signed-pdf${
+      query ? `?${query}` : ''
+    }`;
   },
 
   async regenerateSignedPdf(

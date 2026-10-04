@@ -333,7 +333,10 @@ export function SignaturesOverviewScreen() {
               style={styles.folderBtn}
               onPress={() =>
                 Linking.openURL(
-                  signatureApi.getSignedPdfUrl(item.agreementId),
+                  signatureApi.getSignedPdfUrl(
+                    item.agreementId,
+                    item.signedPdf?.sha256 ?? null,
+                  ),
                 ).catch(() => {})
               }
               activeOpacity={0.8}

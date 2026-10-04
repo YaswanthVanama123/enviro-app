@@ -80,7 +80,10 @@ export function SignatureRoomScreen() {
       return null;
     }
     return viewingSigned
-      ? signatureApi.getSignedPdfUrl(room.request.agreementId)
+      ? signatureApi.getSignedPdfUrl(
+          room.request.agreementId,
+          room.request.signedPdf?.sha256 ?? null,
+        )
       : signatureApi.getDocumentUrl(room.document);
   }, [room, viewingSigned]);
 

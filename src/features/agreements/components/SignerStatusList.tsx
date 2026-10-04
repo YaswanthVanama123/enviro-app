@@ -225,6 +225,7 @@ export function SignerStatusList({
                         uri: signatureApi.getSignerImageUrl(
                           request.agreementId,
                           signer.id,
+                          signer.signedAt,
                         ),
                       }}
                       style={styles.proofImage}
