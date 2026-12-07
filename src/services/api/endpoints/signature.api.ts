@@ -133,6 +133,24 @@ export interface SignPayload {
   location?: CapturedLocation | null;
 }
 
+export interface SavedSignature {
+  id: string;
+  label: string;
+  method: 'draw' | 'type' | 'upload';
+  typedName: string;
+  typedFontFamily: string;
+  imageDataUrl: string;
+  createdAt: string | null;
+}
+
+export interface SavedSignatureInput {
+  label: string;
+  method: 'draw' | 'type' | 'upload';
+  signatureImage: string;
+  typedName?: string;
+  typedFontFamily?: string;
+}
+
 export interface SignatureListFilters {
   page?: number;
   limit?: number;
@@ -365,5 +383,30 @@ export const signatureApi = {
       return `${API_BASE_URL}/api/versions/${doc.id}/download${tok}`;
     }
     return `${API_BASE_URL}/api/pdf/viewer/download/${doc.id}${tok}`;
+  },
+
+  async listSaved(): Promise<SavedSignature[]> {
+    const response = unwrap(
+      await apiClient.get<{success: boolean; signatures: SavedSignature[]}>(
+        `${BASE}/saved`,
+      ),
+    );
+    return response.signatures;
+  },
+
+  async createSaved(payload: SavedSignatureInput): Promise<SavedSignature> {
+    const response = unwrap(
+      await apiClient.post<{success: boolean; signature: SavedSignature}>(
+        `${BASE}/saved`,
+        payload,
+      ),
+    );
+    return response.signature;
+  },
+
+  async deleteSaved(id: string): Promise<void> {
+    unwrap(
+      await apiClient.delete<{success: boolean}>(`${BASE}/saved/${id}`),
+    );
   },
 };

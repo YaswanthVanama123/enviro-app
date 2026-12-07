@@ -28,6 +28,7 @@ import {
 } from '../../../services/api/endpoints/signature.api';
 import {SignerStatusList} from '../components/SignerStatusList';
 import {SignatureActionModals} from '../components/SignatureActionModals';
+import {SignaturePadModal} from '../components/SignaturePadModal';
 import {useSignatureActions} from '../hooks/useSignatureActions';
 
 const STATUS_FILTERS: (SignatureRequestStatus | 'all')[] = [
@@ -84,6 +85,8 @@ export function SignaturesOverviewScreen() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<SignatureRequestStatus | 'all'>('all');
   const [mine, setMine] = useState(false);
+
+  const [savedLibraryVisible, setSavedLibraryVisible] = useState(false);
 
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const toggleExpanded = useCallback((id: string) => {
@@ -554,6 +557,22 @@ export function SignaturesOverviewScreen() {
         </View>
       </View>
 
+      <View style={styles.viewTabsRow}>
+        <View style={[styles.chip, styles.chipActive]}>
+          <Text style={[styles.chipText, styles.chipTextActive]}>
+            {t('signatures.overview.tabs.requests')}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.chip}
+          onPress={() => setSavedLibraryVisible(true)}
+        >
+          <Text style={styles.chipText}>
+            {t('signatures.overview.tabs.saved')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {loading && requests.length === 0 ? (
         <View style={styles.state}>
           <ActivityIndicator size="large" color={Colors.primary} />
@@ -617,6 +636,15 @@ export function SignaturesOverviewScreen() {
       )}
 
       <SignatureActionModals actions={actions} />
+
+      <SignaturePadModal
+        visible={savedLibraryVisible}
+        signerName=""
+        standalone
+        initialMethod="saved"
+        onClose={() => setSavedLibraryVisible(false)}
+        onSubmit={() => undefined}
+      />
     </SafeAreaView>
   );
 }
@@ -818,6 +846,12 @@ const styles = StyleSheet.create({
 
   chipsRow: {flexGrow: 0, marginTop: Spacing.sm},
   chipsContent: {gap: Spacing.sm, paddingBottom: Spacing.sm},
+  viewTabsRow: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.sm,
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

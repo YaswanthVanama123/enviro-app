@@ -5,6 +5,7 @@ export const en = {
     admin: 'Admin',
     administrator: 'Administrator',
     cancel: 'Cancel',
+    done: 'Done',
     logout: 'Logout',
     loading: 'Loading...',
     close: 'Close',
@@ -67,6 +68,11 @@ export const en = {
     overview: {
       downloadSigned: 'Open signed PDF',
       expiringIn: 'Expires in {days}d',
+      tabs: {
+        requests: 'Signature Requests',
+        saved: 'Saved Signatures',
+      },
+      savedDescription: "Draw, type or upload a signature and save it here so it's ready to reuse the next time you sign anything, on any login.",
       tasks: {
         title: 'Your tasks',
         emptyTitle: "You don't have any tasks yet",
@@ -133,6 +139,14 @@ export const en = {
       clear: 'Clear',
       typePlaceholder: 'Type your full legal name',
       fontSample: 'Your name',
+      savedTab: 'Saved',
+      savedLoading: 'Loading your saved signatures…',
+      savedEmpty: "You haven't saved any signatures yet.",
+      savedLoadFailed: 'Could not load your saved signatures.',
+      savedDeleteFailed: 'Could not delete that saved signature.',
+      saveLabelPlaceholder: 'Name this signature',
+      saveButton: 'Save',
+      saveFailed: 'Could not save this signature.',
     },
     sign: {
       printedName: 'Full legal name',

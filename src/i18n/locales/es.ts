@@ -7,6 +7,7 @@ export const es: TranslationShape = {
     admin: 'Administrador',
     administrator: 'Administrador',
     cancel: 'Cancelar',
+    done: 'Listo',
     logout: 'Cerrar sesión',
     loading: 'Cargando...',
     close: 'Cerrar',
@@ -69,6 +70,11 @@ export const es: TranslationShape = {
     overview: {
       downloadSigned: 'Abrir PDF firmado',
       expiringIn: 'Caduca en {days} d',
+      tabs: {
+        requests: 'Solicitudes de firma',
+        saved: 'Firmas guardadas',
+      },
+      savedDescription: 'Dibuje, escriba o suba una firma y guárdela aquí para reutilizarla la próxima vez que firme algo, en cualquier inicio de sesión.',
       tasks: {
         title: 'Sus tareas',
         emptyTitle: 'Aún no tiene tareas',
@@ -135,6 +141,14 @@ export const es: TranslationShape = {
       clear: 'Borrar',
       typePlaceholder: 'Escriba su nombre legal completo',
       fontSample: 'Su nombre',
+      savedTab: 'Guardadas',
+      savedLoading: 'Cargando sus firmas guardadas…',
+      savedEmpty: 'Aún no ha guardado ninguna firma.',
+      savedLoadFailed: 'No se pudieron cargar sus firmas guardadas.',
+      savedDeleteFailed: 'No se pudo eliminar esa firma guardada.',
+      saveLabelPlaceholder: 'Nombre esta firma',
+      saveButton: 'Guardar',
+      saveFailed: 'No se pudo guardar esta firma.',
     },
     sign: {
       printedName: 'Nombre legal completo',

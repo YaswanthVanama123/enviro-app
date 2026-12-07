@@ -7,6 +7,7 @@ export const fr: TranslationShape = {
     admin: 'Administrateur',
     administrator: 'Administrateur',
     cancel: 'Annuler',
+    done: 'Terminé',
     logout: 'Se déconnecter',
     loading: 'Chargement...',
     close: 'Fermer',
@@ -69,6 +70,11 @@ export const fr: TranslationShape = {
     overview: {
       downloadSigned: 'Ouvrir le PDF signé',
       expiringIn: 'Expire dans {days} j',
+      tabs: {
+        requests: 'Demandes de signature',
+        saved: 'Signatures enregistrées',
+      },
+      savedDescription: "Dessinez, saisissez ou importez une signature et enregistrez-la ici pour la réutiliser la prochaine fois que vous signez quelque chose, sur n'importe quelle connexion.",
       tasks: {
         title: 'Vos tâches',
         emptyTitle: "Vous n'avez encore aucune tâche",
@@ -135,6 +141,14 @@ export const fr: TranslationShape = {
       clear: 'Effacer',
       typePlaceholder: 'Saisissez votre nom légal complet',
       fontSample: 'Votre nom',
+      savedTab: 'Enregistrées',
+      savedLoading: 'Chargement de vos signatures enregistrées…',
+      savedEmpty: "Vous n'avez encore enregistré aucune signature.",
+      savedLoadFailed: 'Impossible de charger vos signatures enregistrées.',
+      savedDeleteFailed: 'Impossible de supprimer cette signature enregistrée.',
+      saveLabelPlaceholder: 'Nommez cette signature',
+      saveButton: 'Enregistrer',
+      saveFailed: "Impossible d'enregistrer cette signature.",
     },
     sign: {
       printedName: 'Nom légal complet',

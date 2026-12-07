@@ -18,7 +18,11 @@ import {
   captureLocation,
   type GeolocationOutcome,
 } from '../../../shared/utils/geolocation.utils';
-import type {SignPayload} from '../../../services/api/endpoints/signature.api';
+import {
+  signatureApi,
+  type SignPayload,
+  type SavedSignature,
+} from '../../../services/api/endpoints/signature.api';
 
 let WebViewComp: any = null;
 try {
@@ -376,6 +380,8 @@ export interface SignaturePadModalProps {
   documentLabel?: string;
   submitting?: boolean;
   error?: string | null;
+  standalone?: boolean;
+  initialMethod?: 'draw' | 'type' | 'upload' | 'saved';
   onClose: () => void;
   onSubmit: (payload: SignPayload) => void;
 }
@@ -387,6 +393,8 @@ export function SignaturePadModal({
   documentLabel,
   submitting = false,
   error = null,
+  standalone = false,
+  initialMethod = 'draw',
   onClose,
   onSubmit,
 }: SignaturePadModalProps) {
@@ -395,7 +403,9 @@ export function SignaturePadModal({
   const uploadRef = useRef<any>(null);
   const typedRef = useRef<any>(null);
 
-  const [method, setMethod] = useState<'draw' | 'type' | 'upload'>('draw');
+  const [method, setMethod] = useState<'draw' | 'type' | 'upload' | 'saved'>(
+    'draw',
+  );
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [uploadDataUrl, setUploadDataUrl] = useState<string | null>(null);
   const [typedDataUrl, setTypedDataUrl] = useState<string | null>(null);
@@ -407,6 +417,16 @@ export function SignaturePadModal({
   const [locating, setLocating] = useState(false);
   const [outcome, setOutcome] = useState<GeolocationOutcome | null>(null);
 
+  const [savedSignatures, setSavedSignatures] = useState<SavedSignature[]>([]);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [savedError, setSavedError] = useState<string | null>(null);
+  const [selectedSavedImage, setSelectedSavedImage] = useState<string | null>(
+    null,
+  );
+  const [saveLabel, setSaveLabel] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
   const requestLocation = useCallback(async () => {
     setLocating(true);
     const next = await captureLocation();
@@ -414,11 +434,26 @@ export function SignaturePadModal({
     setLocating(false);
   }, []);
 
+  const loadSavedSignatures = useCallback(async () => {
+    setSavedLoading(true);
+    setSavedError(null);
+    try {
+      const signatures = await signatureApi.listSaved();
+      setSavedSignatures(signatures);
+    } catch (err) {
+      setSavedError(
+        err instanceof Error ? err.message : t('signatures.pad.savedLoadFailed'),
+      );
+    } finally {
+      setSavedLoading(false);
+    }
+  }, [t]);
+
   useEffect(() => {
     if (!visible) {
       return;
     }
-    setMethod('draw');
+    setMethod(initialMethod);
     setDataUrl(null);
     setUploadDataUrl(null);
     setTypedDataUrl(null);
@@ -428,8 +463,21 @@ export function SignaturePadModal({
     setFontIndex(0);
     setConsent(false);
     setOutcome(null);
-    requestLocation();
-  }, [visible, signerName, requestLocation]);
+    setSelectedSavedImage(null);
+    setSaveLabel('');
+    setSaveError(null);
+    if (!standalone) {
+      requestLocation();
+    }
+    loadSavedSignatures();
+  }, [
+    visible,
+    signerName,
+    standalone,
+    initialMethod,
+    requestLocation,
+    loadSavedSignatures,
+  ]);
 
   const renderTyped = useCallback(() => {
     const family = SIGNATURE_FONTS[fontIndex].family;
@@ -474,14 +522,70 @@ export function SignaturePadModal({
     webRef.current?.injectJavaScript('window.__emClear(); true;');
   };
 
+  const currentSignatureImage = (): string | undefined => {
+    if (method === 'draw') return dataUrl ?? undefined;
+    if (method === 'upload') return uploadDataUrl ?? undefined;
+    if (method === 'saved') return selectedSavedImage ?? undefined;
+    return typedDataUrl ?? undefined;
+  };
+
   const complete =
     method === 'draw'
       ? !!dataUrl
       : method === 'upload'
       ? !!uploadDataUrl
+      : method === 'saved'
+      ? !!selectedSavedImage
       : typedName.trim().length > 0;
   const canSign =
     complete && printedName.trim().length > 0 && consent && !submitting;
+  const canSaveCurrent = method !== 'saved' && complete && !saving;
+
+  const useSavedSignature = (signature: SavedSignature) => {
+    setSelectedSavedImage(signature.imageDataUrl);
+  };
+
+  const deleteSavedSignature = async (id: string) => {
+    try {
+      await signatureApi.deleteSaved(id);
+      setSavedSignatures(prev => prev.filter(signature => signature.id !== id));
+      if (savedSignatures.find(signature => signature.id === id)?.imageDataUrl === selectedSavedImage) {
+        setSelectedSavedImage(null);
+      }
+    } catch (err) {
+      setSavedError(
+        err instanceof Error ? err.message : t('signatures.pad.savedDeleteFailed'),
+      );
+    }
+  };
+
+  const saveCurrentSignature = async () => {
+    const image = currentSignatureImage();
+    const label = saveLabel.trim();
+    if (!image || !label || method === 'saved') {
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const created = await signatureApi.createSaved({
+        label,
+        method,
+        signatureImage: image,
+        typedName: method === 'type' ? typedName.trim() : undefined,
+        typedFontFamily:
+          method === 'type' ? SIGNATURE_FONTS[fontIndex].family : undefined,
+      });
+      setSavedSignatures(prev => [created, ...prev]);
+      setSaveLabel('');
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : t('signatures.pad.saveFailed'),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const submit = () => {
     if (!canSign) {
@@ -490,12 +594,7 @@ export function SignaturePadModal({
     onSubmit({
       method: method === 'type' ? 'type' : 'draw',
       printedName: printedName.trim(),
-      signatureImage:
-        method === 'draw'
-          ? dataUrl ?? undefined
-          : method === 'upload'
-          ? uploadDataUrl ?? undefined
-          : typedDataUrl ?? undefined,
+      signatureImage: currentSignatureImage(),
       typedName: method === 'type' ? typedName.trim() : undefined,
       typedFontFamily:
         method === 'type' ? SIGNATURE_FONTS[fontIndex].family : undefined,
@@ -536,15 +635,25 @@ export function SignaturePadModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerText}>
-              <Text style={styles.title}>{t('signatures.sign.title')}</Text>
-              <Text style={styles.subtitle} numberOfLines={2}>
-                {signerPlacement
-                  ? t('signatures.sign.subtitleWithPlacement', {
-                      name: signerName,
-                      placement: signerPlacement,
-                    })
-                  : t('signatures.sign.subtitle', {name: signerName})}
+              <Text style={styles.title}>
+                {standalone
+                  ? t('signatures.pad.savedTab')
+                  : t('signatures.sign.title')}
               </Text>
+              {standalone ? (
+                <Text style={styles.subtitle} numberOfLines={2}>
+                  {t('signatures.overview.savedDescription')}
+                </Text>
+              ) : (
+                <Text style={styles.subtitle} numberOfLines={2}>
+                  {signerPlacement
+                    ? t('signatures.sign.subtitleWithPlacement', {
+                        name: signerName,
+                        placement: signerPlacement,
+                      })
+                    : t('signatures.sign.subtitle', {name: signerName})}
+                </Text>
+              )}
             </View>
             <TouchableOpacity
               onPress={onClose}
@@ -577,43 +686,51 @@ export function SignaturePadModal({
               </View>
             ) : null}
 
-            <View>
-              <Text style={styles.fieldLabel}>
-                {t('signatures.sign.printedName')}
-              </Text>
-              <TextInput
-                style={styles.input}
-                value={printedName}
-                onChangeText={setPrintedName}
-                placeholder={t('signatures.sign.printedNamePlaceholder')}
-                placeholderTextColor={Colors.textMuted}
-                editable={!submitting}
-                autoCapitalize="words"
-              />
-              <Text style={styles.fieldHint}>
-                {t('signatures.sign.printedNameHint')}
-              </Text>
-            </View>
+            {standalone ? null : (
+              <View>
+                <Text style={styles.fieldLabel}>
+                  {t('signatures.sign.printedName')}
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  value={printedName}
+                  onChangeText={setPrintedName}
+                  placeholder={t('signatures.sign.printedNamePlaceholder')}
+                  placeholderTextColor={Colors.textMuted}
+                  editable={!submitting}
+                  autoCapitalize="words"
+                />
+                <Text style={styles.fieldHint}>
+                  {t('signatures.sign.printedNameHint')}
+                </Text>
+              </View>
+            )}
 
-            <View style={styles.tabs}>
-              {(['draw', 'type', 'upload'] as const).map(key => (
-                <TouchableOpacity
-                  key={key}
-                  style={[styles.tab, method === key && styles.tabActive]}
-                  onPress={() => setMethod(key)}
-                  disabled={submitting}
-                >
-                  <Text
-                    style={[
-                      styles.tabText,
-                      method === key && styles.tabTextActive,
-                    ]}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.tabsScroll}
+            >
+              <View style={styles.tabs}>
+                {(['type', 'saved', 'upload', 'draw'] as const).map(key => (
+                  <TouchableOpacity
+                    key={key}
+                    style={[styles.tab, method === key && styles.tabActive]}
+                    onPress={() => setMethod(key)}
+                    disabled={submitting}
                   >
-                    {t(`signatures.pad.${key}Tab`)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+                    <Text
+                      style={[
+                        styles.tabText,
+                        method === key && styles.tabTextActive,
+                      ]}
+                    >
+                      {t(`signatures.pad.${key}Tab`)}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
 
             {method === 'draw' ? (
               <View>
@@ -788,78 +905,187 @@ export function SignaturePadModal({
               </View>
             ) : null}
 
-            <View style={styles.locRow}>
-              <Ionicons
-                name="location-outline"
-                size={16}
-                color={Colors.primary}
-              />
-              {locating ? (
-                <ActivityIndicator size="small" color={Colors.primary} />
-              ) : null}
-              <Text
-                style={[
-                  styles.locText,
-                  locationOk ? styles.locTextOk : styles.locTextWarn,
-                ]}
-                numberOfLines={3}
-              >
-                {locationLabel()}
-              </Text>
-              {!locating && !locationOk ? (
-                <TouchableOpacity
-                  onPress={requestLocation}
-                  disabled={submitting}
-                >
-                  <Text style={styles.locRetry}>
-                    {t('signatures.sign.retryLocation')}
+            {method === 'saved' ? (
+              <View>
+                {savedLoading ? (
+                  <Text style={styles.savedHint}>
+                    {t('signatures.pad.savedLoading')}
                   </Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
+                ) : null}
+                {savedError ? (
+                  <Text style={styles.savedError}>{savedError}</Text>
+                ) : null}
+                {!savedLoading && savedSignatures.length === 0 ? (
+                  <Text style={styles.savedHint}>
+                    {t('signatures.pad.savedEmpty')}
+                  </Text>
+                ) : null}
+                <View style={styles.savedGrid}>
+                  {savedSignatures.map(signature => (
+                    <View
+                      key={signature.id}
+                      style={[
+                        styles.savedItem,
+                        selectedSavedImage === signature.imageDataUrl &&
+                          styles.savedItemActive,
+                      ]}
+                    >
+                      <TouchableOpacity
+                        style={styles.savedThumb}
+                        onPress={() => useSavedSignature(signature)}
+                        disabled={submitting}
+                      >
+                        <Image
+                          source={{uri: signature.imageDataUrl}}
+                          style={styles.savedThumbImage}
+                          resizeMode="contain"
+                        />
+                      </TouchableOpacity>
+                      <View style={styles.savedMeta}>
+                        <Text style={styles.savedLabel} numberOfLines={1}>
+                          {signature.label}
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => deleteSavedSignature(signature.id)}
+                          disabled={submitting}
+                        >
+                          <Ionicons
+                            name="trash-outline"
+                            size={16}
+                            color={Colors.textMuted}
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
 
-            <TouchableOpacity
-              style={styles.consentRow}
-              onPress={() => setConsent(value => !value)}
-              disabled={submitting}
-              activeOpacity={0.7}
-            >
-              <Ionicons
-                name={consent ? 'checkbox' : 'square-outline'}
-                size={20}
-                color={consent ? Colors.primary : Colors.textMuted}
-              />
-              <Text style={styles.consentText}>
-                {t('signatures.sign.consent')}
-              </Text>
-            </TouchableOpacity>
+            {canSaveCurrent ? (
+              <View style={styles.saveRow}>
+                <TextInput
+                  style={[styles.input, styles.saveInput]}
+                  value={saveLabel}
+                  onChangeText={setSaveLabel}
+                  placeholder={t('signatures.pad.saveLabelPlaceholder')}
+                  placeholderTextColor={Colors.textMuted}
+                  editable={!saving}
+                />
+                <TouchableOpacity
+                  style={[
+                    styles.saveBtn,
+                    (!saveLabel.trim() || saving) && styles.saveBtnOff,
+                  ]}
+                  onPress={saveCurrentSignature}
+                  disabled={!saveLabel.trim() || saving}
+                >
+                  {saving ? (
+                    <ActivityIndicator size="small" color={Colors.textWhite} />
+                  ) : (
+                    <>
+                      <Ionicons
+                        name="bookmark-outline"
+                        size={14}
+                        color={Colors.textWhite}
+                      />
+                      <Text style={styles.saveBtnText}>
+                        {t('signatures.pad.saveButton')}
+                      </Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ) : null}
+            {saveError ? <Text style={styles.savedError}>{saveError}</Text> : null}
+
+            {standalone ? null : (
+              <View style={styles.locRow}>
+                <Ionicons
+                  name="location-outline"
+                  size={16}
+                  color={Colors.primary}
+                />
+                {locating ? (
+                  <ActivityIndicator size="small" color={Colors.primary} />
+                ) : null}
+                <Text
+                  style={[
+                    styles.locText,
+                    locationOk ? styles.locTextOk : styles.locTextWarn,
+                  ]}
+                  numberOfLines={3}
+                >
+                  {locationLabel()}
+                </Text>
+                {!locating && !locationOk ? (
+                  <TouchableOpacity
+                    onPress={requestLocation}
+                    disabled={submitting}
+                  >
+                    <Text style={styles.locRetry}>
+                      {t('signatures.sign.retryLocation')}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            )}
+
+            {standalone ? null : (
+              <TouchableOpacity
+                style={styles.consentRow}
+                onPress={() => setConsent(value => !value)}
+                disabled={submitting}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name={consent ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={consent ? Colors.primary : Colors.textMuted}
+                />
+                <Text style={styles.consentText}>
+                  {t('signatures.sign.consent')}
+                </Text>
+              </TouchableOpacity>
+            )}
           </ScrollView>
 
           <View style={styles.footer}>
-            <TouchableOpacity
-              style={[styles.footerBtn, styles.cancelBtn]}
-              onPress={onClose}
-              disabled={submitting}
-            >
-              <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.footerBtn,
-                styles.signBtn,
-                !canSign && styles.signBtnOff,
-              ]}
-              onPress={submit}
-              disabled={!canSign}
-            >
-              {submitting ? (
-                <ActivityIndicator size="small" color={Colors.textWhite} />
-              ) : (
-                <Text style={styles.signBtnText}>
-                  {t('signatures.sign.submit')}
-                </Text>
-              )}
-            </TouchableOpacity>
+            {standalone ? (
+              <TouchableOpacity
+                style={[styles.footerBtn, styles.signBtn]}
+                onPress={onClose}
+              >
+                <Text style={styles.signBtnText}>{t('common.done')}</Text>
+              </TouchableOpacity>
+            ) : (
+              <>
+                <TouchableOpacity
+                  style={[styles.footerBtn, styles.cancelBtn]}
+                  onPress={onClose}
+                  disabled={submitting}
+                >
+                  <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.footerBtn,
+                    styles.signBtn,
+                    !canSign && styles.signBtnOff,
+                  ]}
+                  onPress={submit}
+                  disabled={!canSign}
+                >
+                  {submitting ? (
+                    <ActivityIndicator size="small" color={Colors.textWhite} />
+                  ) : (
+                    <Text style={styles.signBtnText}>
+                      {t('signatures.sign.submit')}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </View>
       </View>
@@ -920,6 +1146,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
+  tabsScroll: {flexGrow: 0},
   tab: {
     paddingHorizontal: Spacing.lg,
     paddingVertical: 6,
@@ -932,6 +1159,51 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   tabTextActive: {color: Colors.textWhite},
+
+  savedHint: {fontSize: FontSize.sm, color: Colors.textMuted},
+  savedError: {fontSize: FontSize.sm, color: '#dc2626'},
+  savedGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm},
+  savedItem: {
+    width: '47%',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.lg,
+    overflow: 'hidden',
+    backgroundColor: '#fffdf8',
+  },
+  savedItemActive: {borderColor: Colors.primary, borderWidth: 2},
+  savedThumb: {
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.xs,
+  },
+  savedThumbImage: {width: '100%', height: '100%'},
+  savedMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  savedLabel: {flex: 1, fontSize: FontSize.xs, color: Colors.textSecondary},
+
+  saveRow: {flexDirection: 'row', gap: Spacing.sm, alignItems: 'center'},
+  saveInput: {flex: 1},
+  saveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.primary,
+  },
+  saveBtnOff: {opacity: 0.5},
+  saveBtnText: {fontSize: FontSize.sm, fontWeight: '700', color: Colors.textWhite},
 
   canvasBox: {
     height: 190,
