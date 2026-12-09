@@ -143,6 +143,7 @@ export function useSignatureActions({onUpdated}: UseSignatureActionsOptions) {
       role: formState.role,
     };
     try {
+      const isNewSigner = !formTarget.signer;
       const next = formTarget.signer
         ? await signatureApi.updateSigner(
             formTarget.agreementId,
@@ -152,6 +153,25 @@ export function useSignatureActions({onUpdated}: UseSignatureActionsOptions) {
         : await signatureApi.addSigner(formTarget.agreementId, input);
       onUpdated(next);
       setFormTarget(null);
+      if (isNewSigner && input.email) {
+        if (next.inviteWarning) {
+          setNotice({
+            ok: false,
+            title: t('signatures.room.signerAddedInviteFailed', {
+              name: input.name,
+              reason: next.inviteWarning,
+            }),
+          });
+        } else {
+          setNotice({
+            ok: true,
+            title: t('signatures.room.signerAddedInvited', {
+              name: input.name,
+              email: input.email,
+            }),
+          });
+        }
+      }
     } catch (error) {
       setFormError(
         error instanceof Error

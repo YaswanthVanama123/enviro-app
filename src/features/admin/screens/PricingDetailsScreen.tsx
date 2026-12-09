@@ -26,6 +26,7 @@ export function PricingDetailsScreen() {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<MainTab>('pricing');
   const [exporting, setExporting] = useState(false);
+  const [exportingNarrative, setExportingNarrative] = useState(false);
 
   const handleExportPdf = useCallback(async () => {
     setExporting(true);
@@ -50,18 +51,51 @@ export function PricingDetailsScreen() {
     }
   }, []);
 
+  const handleExportPdfNarrative = useCallback(async () => {
+    setExportingNarrative(true);
+    try {
+      await pdfApi.exportPricingCatalogPdfNarrative();
+    } catch (err: any) {
+      if (err?.code === 'PUPPETEER_BUSY') {
+        Alert.alert(
+          'Export In Progress',
+          'A PDF export is already being generated. Please wait a moment and try again.',
+          [{text: 'OK'}],
+        );
+      } else {
+        Alert.alert(
+          'Export Failed',
+          'Could not generate the example-format pricing PDF. Please try again.',
+          [{text: 'OK'}],
+        );
+      }
+    } finally {
+      setExportingNarrative(false);
+    }
+  }, []);
+
   return (
     <View style={[styles.screen, {paddingTop: insets.top}]}>
       <View style={styles.topBar}>
         <Text style={styles.title}>Pricing</Text>
-        <TouchableOpacity
-          style={[styles.exportBtn, exporting && {opacity: 0.6}]}
-          onPress={handleExportPdf}
-          disabled={exporting}
-          activeOpacity={0.8}>
-          <Ionicons name={exporting ? 'hourglass-outline' : 'download-outline'} size={14} color="#fff" />
-          <Text style={styles.exportBtnText}>Export PDF</Text>
-        </TouchableOpacity>
+        <View style={styles.exportBtnRow}>
+          <TouchableOpacity
+            style={[styles.exportBtn, exporting && {opacity: 0.6}]}
+            onPress={handleExportPdf}
+            disabled={exporting}
+            activeOpacity={0.8}>
+            <Ionicons name={exporting ? 'hourglass-outline' : 'download-outline'} size={14} color="#fff" />
+            <Text style={styles.exportBtnText}>Export PDF</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.exportBtn, exportingNarrative && {opacity: 0.6}]}
+            onPress={handleExportPdfNarrative}
+            disabled={exportingNarrative}
+            activeOpacity={0.8}>
+            <Ionicons name={exportingNarrative ? 'hourglass-outline' : 'download-outline'} size={14} color="#fff" />
+            <Text style={styles.exportBtnText}>Example Format</Text>
+          </TouchableOpacity>
+        </View>
       </View>
       <View style={styles.tabBarRow}>
         <PricingTabBar active={activeTab} onSelect={setActiveTab} />
@@ -107,6 +141,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
+  },
+  exportBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
   },
   exportBtn: {
     flexDirection: 'row',

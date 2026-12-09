@@ -70,6 +70,19 @@ export const pdfApi = {
     await Linking.openURL(url);
   },
 
+  getPricingCatalogExportNarrativeUrl(): string {
+    const token = apiClient.getToken();
+    const base = API_BASE_URL.replace(/\/+$/, '');
+    const tokenParam = token ? `?token=${encodeURIComponent(token)}` : '';
+    return `${base}/api/pdf/pricing-catalog/export-narrative${tokenParam}`;
+  },
+
+  async exportPricingCatalogPdfNarrative(): Promise<void> {
+    const url = this.getPricingCatalogExportNarrativeUrl();
+    const {Linking} = await import('react-native');
+    await Linking.openURL(url);
+  },
+
   async saveAccountTypeCache(
     agreementId: string,
     accountTypeCache: Record<number, any>,
