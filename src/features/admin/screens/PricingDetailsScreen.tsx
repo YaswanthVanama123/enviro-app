@@ -22,6 +22,10 @@ import {pdfApi} from '../../../services/api/endpoints/pdf.api';
 import {Colors} from '../../../theme/colors';
 import {Spacing, Radius} from '../../../theme/spacing';
 
+// Legacy table-style export is kept in code (not removed) but hidden from the
+// UI now that the plain-table "Download Pricing PDF" export is the real format.
+const SHOW_LEGACY_PRICING_PDF_BUTTON = false;
+
 export function PricingDetailsScreen() {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<MainTab>('pricing');
@@ -65,7 +69,7 @@ export function PricingDetailsScreen() {
       } else {
         Alert.alert(
           'Export Failed',
-          'Could not generate the example-format pricing PDF. Please try again.',
+          'Could not generate the pricing PDF. Please try again.',
           [{text: 'OK'}],
         );
       }
@@ -79,21 +83,23 @@ export function PricingDetailsScreen() {
       <View style={styles.topBar}>
         <Text style={styles.title}>Pricing</Text>
         <View style={styles.exportBtnRow}>
-          <TouchableOpacity
-            style={[styles.exportBtn, exporting && {opacity: 0.6}]}
-            onPress={handleExportPdf}
-            disabled={exporting}
-            activeOpacity={0.8}>
-            <Ionicons name={exporting ? 'hourglass-outline' : 'download-outline'} size={14} color="#fff" />
-            <Text style={styles.exportBtnText}>Export PDF</Text>
-          </TouchableOpacity>
+          {SHOW_LEGACY_PRICING_PDF_BUTTON && (
+            <TouchableOpacity
+              style={[styles.exportBtn, exporting && {opacity: 0.6}]}
+              onPress={handleExportPdf}
+              disabled={exporting}
+              activeOpacity={0.8}>
+              <Ionicons name={exporting ? 'hourglass-outline' : 'download-outline'} size={14} color="#fff" />
+              <Text style={styles.exportBtnText}>Export PDF</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[styles.exportBtn, exportingNarrative && {opacity: 0.6}]}
             onPress={handleExportPdfNarrative}
             disabled={exportingNarrative}
             activeOpacity={0.8}>
             <Ionicons name={exportingNarrative ? 'hourglass-outline' : 'download-outline'} size={14} color="#fff" />
-            <Text style={styles.exportBtnText}>Example Format</Text>
+            <Text style={styles.exportBtnText}>Download Pricing PDF</Text>
           </TouchableOpacity>
         </View>
       </View>
