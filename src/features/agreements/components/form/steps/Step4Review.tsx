@@ -18,6 +18,10 @@ interface Step4ReviewProps {
   isRouteStarMapped: boolean;
   isNewLocation: boolean;
   onNewLocationChange: (value: boolean) => void;
+  useAlternateLocation?: boolean;
+  onUseAlternateLocationChange?: (value: boolean) => void;
+  alternateLocation?: {formattedAddress: string; lat: number; lng: number} | null;
+  onAlternateLocationSelect?: (result: {formattedAddress: string; lat: number; lng: number}) => void;
   priorFarRedline?: number;
   priorFarGreenline?: number;
 }
@@ -67,6 +71,10 @@ export function Step4Review({
   isRouteStarMapped,
   isNewLocation,
   onNewLocationChange,
+  useAlternateLocation = false,
+  onUseAlternateLocationChange,
+  alternateLocation = null,
+  onAlternateLocationSelect,
   priorFarRedline = 0,
   priorFarGreenline = 0,
 }: Step4ReviewProps) {
@@ -407,6 +415,10 @@ export function Step4Review({
               priorFarRedline={priorFarRedline}
               priorFarGreenline={priorFarGreenline}
               onNewLocationChange={onNewLocationChange}
+              useAlternateLocation={useAlternateLocation}
+              onUseAlternateLocationChange={onUseAlternateLocationChange}
+              alternateLocation={alternateLocation}
+              onAlternateLocationSelect={onAlternateLocationSelect}
               embedded
             />
           </View>

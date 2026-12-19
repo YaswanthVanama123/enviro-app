@@ -452,6 +452,10 @@ export function CreateAgreementDesktop() {
     isRouteStarMapped,
     isNewLocation,
     setIsNewLocation,
+    useAlternateLocation,
+    setUseAlternateLocation,
+    alternateLocation,
+    setAlternateLocation,
     priorFarRedline,
     priorFarGreenline,
     setHeaderTitle, setHeaderRows,
@@ -835,6 +839,10 @@ export function CreateAgreementDesktop() {
           isRouteStarMapped={isRouteStarMapped}
           isNewLocation={isNewLocation}
           onNewLocationChange={setIsNewLocation}
+          useAlternateLocation={useAlternateLocation}
+          onUseAlternateLocationChange={setUseAlternateLocation}
+          alternateLocation={alternateLocation}
+          onAlternateLocationSelect={setAlternateLocation}
           priorFarRedline={priorFarRedline}
           priorFarGreenline={priorFarGreenline}
         />

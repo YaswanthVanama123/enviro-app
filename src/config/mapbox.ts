@@ -1,6 +1,6 @@
 
 
-export const MAPBOX_ACCESS_TOKEN = 'pk.your_mapbox_public_token_here';
+export const MAPBOX_ACCESS_TOKEN = 'pk.eyJ1IjoiZW52aXJvbWFzdGVyIiwiYSI6ImNtcG9hNTI1bzAxaHoycHI1cXZxc3YycDYifQ.IOJInbI8QnWAqg26Wm3gBA';
 
 export const MAP_STYLES = {
   streets: 'mapbox://styles/mapbox/streets-v12',

@@ -46,6 +46,10 @@ export function CreateAgreementScreen() {
     isRouteStarMapped,
     isNewLocation,
     setIsNewLocation,
+    useAlternateLocation,
+    setUseAlternateLocation,
+    alternateLocation,
+    setAlternateLocation,
     priorFarRedline,
     priorFarGreenline,
     nextStep,
@@ -94,11 +98,12 @@ export function CreateAgreementScreen() {
     biginCompanyId: form.biginCompanyId,
     services: form.services,
     autoDetect: false,
-    
+
     agreementId: form.savedId,
-    
+
     initialCache: form.accountTypeCache,
     initialCacheLoadedFromSaved: form.accountTypeCacheLoadedFromSaved,
+    alternateLocation,
   });
 
   const {step, saving, saveError, savedId} = form;
@@ -214,6 +219,10 @@ export function CreateAgreementScreen() {
               isRouteStarMapped={isRouteStarMapped}
               isNewLocation={isNewLocation}
               onNewLocationChange={setIsNewLocation}
+              useAlternateLocation={useAlternateLocation}
+              onUseAlternateLocationChange={setUseAlternateLocation}
+              alternateLocation={alternateLocation}
+              onAlternateLocationSelect={setAlternateLocation}
               priorFarRedline={priorFarRedline}
               priorFarGreenline={priorFarGreenline}
               error={accountTypeError}
@@ -268,6 +277,10 @@ export function CreateAgreementScreen() {
             isRouteStarMapped={isRouteStarMapped}
             isNewLocation={isNewLocation}
             onNewLocationChange={setIsNewLocation}
+            useAlternateLocation={useAlternateLocation}
+            onUseAlternateLocationChange={setUseAlternateLocation}
+            alternateLocation={alternateLocation}
+            onAlternateLocationSelect={setAlternateLocation}
             priorFarRedline={priorFarRedline}
             priorFarGreenline={priorFarGreenline}
           />

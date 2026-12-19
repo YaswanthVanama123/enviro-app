@@ -59,6 +59,10 @@ export function CreateAgreementSinglePage() {
     isRouteStarMapped,
     isNewLocation,
     setIsNewLocation,
+    useAlternateLocation,
+    setUseAlternateLocation,
+    alternateLocation,
+    setAlternateLocation,
     priorFarRedline,
     priorFarGreenline,
     setHeaderTitle,
@@ -244,6 +248,10 @@ export function CreateAgreementSinglePage() {
           isRouteStarMapped={isRouteStarMapped}
           isNewLocation={isNewLocation}
           onNewLocationChange={setIsNewLocation}
+          useAlternateLocation={useAlternateLocation}
+          onUseAlternateLocationChange={setUseAlternateLocation}
+          alternateLocation={alternateLocation}
+          onAlternateLocationSelect={setAlternateLocation}
           priorFarRedline={priorFarRedline}
           priorFarGreenline={priorFarGreenline}
         />

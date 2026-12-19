@@ -15,6 +15,7 @@ import {AccountTypeCache} from '../../hooks/useAccountTypeDetection';
 import {useQuotaContext, QuotaLevel} from '../../context/QuotaContext';
 import {type ResolvedCommissionRules} from '../../../admin/types/commission.types';
 import {AccountType} from '../../../../services/api/endpoints/accountType.api';
+import {MapboxAddressSearch, MapboxAddressResult} from './MapboxAddressSearch';
 import {Colors} from '../../../../theme/colors';
 import {Spacing, Radius} from '../../../../theme/spacing';
 import {FontSize} from '../../../../theme/typography';
@@ -75,6 +76,11 @@ interface GlobalCommissionSummaryProps {
   addedToPayroll?: boolean;
   payrollPeriodLabel?: string;
   embedded?: boolean;
+  // Mapbox-selected location for a company not yet mapped to RouteStar.
+  useAlternateLocation?: boolean;
+  onUseAlternateLocationChange?: (value: boolean) => void;
+  alternateLocation?: MapboxAddressResult | null;
+  onAlternateLocationSelect?: (result: MapboxAddressResult) => void;
 }
 
 function Row({
@@ -124,9 +130,14 @@ export function GlobalCommissionSummary({
   addedToPayroll = false,
   payrollPeriodLabel,
   embedded = false,
+  useAlternateLocation = false,
+  onUseAlternateLocationChange,
+  alternateLocation = null,
+  onAlternateLocationSelect,
 }: GlobalCommissionSummaryProps) {
   const [expanded, setExpanded] = useState(false);
   const [expandedServices, setExpandedServices] = useState<Record<number, boolean>>({});
+  const [pendingLocation, setPendingLocation] = useState<MapboxAddressResult | null>(null);
 
   const {quotaLevel, baseCommissionRate, quotaLevelData} = useQuotaContext();
   const commissionRate = baseCommissionRate;
@@ -143,6 +154,54 @@ export function GlobalCommissionSummary({
     priorFarRedline,
     priorFarGreenline,
   });
+
+  const alternateLocationControls = (
+    <View style={styles.locBlock}>
+      <TouchableOpacity
+        style={styles.alternateLocationToggle}
+        activeOpacity={0.7}
+        onPress={() => {
+          onUseAlternateLocationChange?.(!useAlternateLocation);
+          setPendingLocation(null);
+        }}>
+        <Ionicons
+          name={useAlternateLocation ? 'checkbox' : 'square-outline'}
+          size={18}
+          color={useAlternateLocation ? Colors.primary : Colors.gray500}
+        />
+        <View style={styles.alternateLocationTextWrap}>
+          <Text style={styles.locLabel}>New Location</Text>
+          <Text style={styles.locHint}>
+            Check this if the company address isn't in Bigin/RouteStar yet. Search for it below to
+            calculate commission without waiting for a RouteStar mapping.
+          </Text>
+        </View>
+      </TouchableOpacity>
+      {useAlternateLocation && (
+        <>
+          <MapboxAddressSearch onSelect={result => setPendingLocation(result)} />
+          {pendingLocation && (
+            <TouchableOpacity
+              style={styles.confirmLocationBtn}
+              onPress={() => {
+                onAlternateLocationSelect?.(pendingLocation);
+                setPendingLocation(null);
+              }}>
+              <Text style={styles.confirmLocationBtnText}>Confirm Location</Text>
+            </TouchableOpacity>
+          )}
+          {!pendingLocation && alternateLocation && (
+            <View style={styles.alternateLocationSelected}>
+              <Text style={styles.alternateLocationSelectedText}>
+                Using location: {alternateLocation.formattedAddress}
+              </Text>
+            </View>
+          )}
+        </>
+      )}
+    </View>
+  );
+
 
   const contractYears = contractMonths / 12;
   const contractYearsLabel = Number.isInteger(contractYears) ? String(contractYears) : contractYears.toFixed(1);
@@ -205,7 +264,7 @@ export function GlobalCommissionSummary({
     );
   }
 
-  if (!isRouteStarMapped) {
+  if (!isRouteStarMapped && !alternateLocation) {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
@@ -220,6 +279,7 @@ export function GlobalCommissionSummary({
             Company Mapping to calculate commission and count it toward quota.
           </Text>
         </View>
+        {alternateLocationControls}
         {error && (
           <View style={styles.errorBox}>
             <Text style={[styles.errorText, styles.infoTextFlex]}>{error}</Text>
@@ -266,6 +326,8 @@ export function GlobalCommissionSummary({
           <Text style={[styles.errorText, styles.infoTextFlex]}>{error}</Text>
         </View>
       )}
+
+      {alternateLocationControls}
 
       {/* Location type */}
       <View style={styles.locBlock}>
@@ -624,6 +686,35 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     marginTop: 6,
   },
+  alternateLocationToggle: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: Spacing.sm,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: Radius.md,
+  },
+  alternateLocationTextWrap: {flex: 1},
+  confirmLocationBtn: {
+    marginTop: Spacing.sm,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    backgroundColor: Colors.primary,
+    borderRadius: Radius.sm,
+    alignSelf: 'flex-start',
+  },
+  confirmLocationBtnText: {color: '#ffffff', fontSize: FontSize.sm, fontWeight: '700'},
+  alternateLocationSelected: {
+    marginTop: Spacing.sm,
+    padding: Spacing.sm,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    borderRadius: Radius.sm,
+  },
+  alternateLocationSelectedText: {fontSize: FontSize.xs, color: '#065f46', fontWeight: '600'},
   totals: {flexDirection: 'row', alignItems: 'center', gap: Spacing.lg, marginVertical: Spacing.sm},
   totalItem: {alignItems: 'flex-start'},
   totalLabel: {fontSize: FontSize.xs - 1, color: Colors.gray500, letterSpacing: 0.3},

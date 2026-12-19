@@ -83,6 +83,7 @@ export interface FormPayload {
   includeProductsTable?: boolean;
   includeContractSummary?: boolean;
   status?: string;
+  alternateLocation?: {formattedAddress: string; lat: number; lng: number} | null;
 }
 
 export const DEFAULT_HEADER_ROWS: HeaderRow[] = [

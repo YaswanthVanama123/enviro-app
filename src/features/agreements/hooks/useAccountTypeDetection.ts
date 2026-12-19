@@ -121,16 +121,26 @@ export function expandServiceAreas(
   return out;
 }
 
+export interface ManualLocation {
+  formattedAddress: string;
+  lat: number;
+  lng: number;
+}
+
 export interface UseAccountTypeDetectionOptions {
   biginCompanyId: string | null;
   services: Record<string, any>;
   autoDetect?: boolean;
-  
+
   agreementId?: string | null;
-  
+
   initialCache?: AccountTypeCache | null;
-  
+
   initialCacheLoadedFromSaved?: boolean;
+
+  // Mapbox-selected location for a company not yet mapped to RouteStar.
+  // When set, detection uses this address instead of the mapped customer's.
+  alternateLocation?: ManualLocation | null;
 }
 
 export interface UseAccountTypeDetectionResult {
@@ -161,8 +171,9 @@ export function useAccountTypeDetection({
   agreementId = null,
   initialCache = null,
   initialCacheLoadedFromSaved = false,
+  alternateLocation = null,
 }: UseAccountTypeDetectionOptions): UseAccountTypeDetectionResult {
-  
+
   const [accountTypeCache, setAccountTypeCache] = useState<AccountTypeCache>(
     initialCache ?? {},
   );
@@ -172,6 +183,7 @@ export function useAccountTypeDetection({
   const cacheLoadedFromSavedRef = useRef(initialCacheLoadedFromSaved);
 
   const prevBiginCompanyIdRef = useRef<string | null>(null);
+  const prevAlternateLocationKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (initialCache && Object.keys(initialCache).length > 0) {
@@ -192,6 +204,22 @@ export function useAccountTypeDetection({
     }
     prevBiginCompanyIdRef.current = biginCompanyId;
   }, [biginCompanyId]);
+
+  // The very first observation of a non-null alternateLocation is treated as
+  // a restore (not a user change) when a saved cache was already hydrated —
+  // otherwise reopening a saved draft would immediately wipe out a cache that
+  // was already calculated for that exact location.
+  useEffect(() => {
+    const key = alternateLocation ? `${alternateLocation.lat},${alternateLocation.lng}` : '';
+    const isFirstObservation = prevAlternateLocationKeyRef.current === null;
+    const isRestore = isFirstObservation && cacheLoadedFromSavedRef.current;
+    if (!isRestore && prevAlternateLocationKeyRef.current !== key) {
+      setAccountTypeCache({});
+      setError(null);
+      cacheLoadedFromSavedRef.current = false;
+    }
+    prevAlternateLocationKeyRef.current = key;
+  }, [alternateLocation]);
 
   const getUniqueFrequencies = useCallback((): number[] => {
     const frequencies = new Set<number>();
@@ -239,6 +267,7 @@ export function useAccountTypeDetection({
       const result = await accountTypeApi.detectWithMapboxBatch(
         biginCompanyId,
         missingFrequencies,
+        alternateLocation || undefined,
       );
 
       if (!result.success) {
@@ -300,7 +329,7 @@ export function useAccountTypeDetection({
     } finally {
       setIsDetecting(false);
     }
-  }, [biginCompanyId, agreementId, accountTypeCache, getMissingFrequencies]);
+  }, [biginCompanyId, agreementId, accountTypeCache, alternateLocation, getMissingFrequencies]);
 
   useEffect(() => {
     if (!autoDetect || !biginCompanyId || isDetecting) {

@@ -1,4 +1,4 @@
-import {useState, useCallback, useEffect} from 'react';
+import {useState, useCallback, useEffect, useRef} from 'react';
 import {
   FormPayload,
   HeaderRow,
@@ -177,9 +177,26 @@ export function useFormFilling(editAgreementId?: string) {
   const [payrollLock, setPayrollLock] = useState<{addedToPayroll?: boolean; periodLabel?: string} | null>(null);
   const [isNewLocation, setIsNewLocation] = useState<boolean>(true);
   const [isLocationTypeAuto, setIsLocationTypeAuto] = useState<boolean>(false);
+  // Alternate (Mapbox-selected) company location for companies not yet mapped
+  // to a RouteStar customer. Distinct from `isNewLocation` above, which is an
+  // unrelated FAR-carryover toggle for already-mapped companies.
+  const [useAlternateLocation, setUseAlternateLocationState] = useState<boolean>(false);
+  const [alternateLocation, setAlternateLocation] = useState<{formattedAddress: string; lat: number; lng: number} | null>(null);
+  const setUseAlternateLocation = useCallback((value: boolean) => {
+    setUseAlternateLocationState(value);
+    if (!value) {
+      setAlternateLocation(null);
+    }
+  }, []);
+  const prevBiginCompanyIdForAltLocRef = useRef<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     const biginId = form.biginCompanyId;
+    if (prevBiginCompanyIdForAltLocRef.current !== null && prevBiginCompanyIdForAltLocRef.current !== biginId) {
+      setUseAlternateLocationState(false);
+      setAlternateLocation(null);
+    }
+    prevBiginCompanyIdForAltLocRef.current = biginId;
     if (!biginId) {
       setIsRouteStarMapped(false);
       setIsLocationTypeAuto(false);
@@ -438,6 +455,12 @@ export function useFormFilling(editAgreementId?: string) {
             next.accountTypeCache = doc.accountTypeCache;
             next.accountTypeCacheLoadedFromSaved = true;
             console.log('[FormFilling] Loaded accountTypeCache from saved agreement, keys:', Object.keys(doc.accountTypeCache));
+          }
+
+          const savedAlternateLocation = (payload as any)?.alternateLocation ?? (doc as any)?.alternateLocation;
+          if (savedAlternateLocation && typeof savedAlternateLocation.lat === 'number' && typeof savedAlternateLocation.lng === 'number') {
+            setAlternateLocation(savedAlternateLocation);
+            setUseAlternateLocationState(true);
           } else {
             console.log('[FormFilling] No accountTypeCache in saved agreement');
           }
@@ -876,8 +899,10 @@ export function useFormFilling(editAgreementId?: string) {
     );
     const years = form.contractMonths > 0 ? form.contractMonths / 12 : 1;
     // Commission/quota only count once the Bigin company is mapped to a RouteStar
-    // customer. Bigin-connected-but-unmapped agreements must NOT be calculated.
-    const canCalculate = !!form.biginCompanyId && isRouteStarMapped;
+    // customer, or a Mapbox-selected alternate location was provided for a
+    // company that isn't mapped yet. Bigin-connected-but-unmapped-and-no-location
+    // agreements must NOT be calculated.
+    const canCalculate = !!form.biginCompanyId && (isRouteStarMapped || !!alternateLocation);
     // Previously-saved commission is still preserved so a draft re-save never wipes it.
     const hasBiginCommission = canCalculate || !!form.loadedCommission;
     const commission: CommissionData | null = canCalculate
@@ -1030,8 +1055,9 @@ export function useFormFilling(editAgreementId?: string) {
       status: documentStatus,
       summary,
       commission,
+      alternateLocation,
     };
-  }, [form, baseCommissionRate, quotaLevelData, activeRules, effectiveCommissionRules, effectivePriorQuotaCredit, isRouteStarMapped, isNewLocation, priorFarRedline, priorFarGreenline]);
+  }, [form, baseCommissionRate, quotaLevelData, activeRules, effectiveCommissionRules, effectivePriorQuotaCredit, isRouteStarMapped, isNewLocation, priorFarRedline, priorFarGreenline, alternateLocation]);
 
   const saveDraft = useCallback(async (): Promise<{ok: boolean; agreementId: string | null; status: 'saved' | 'pending_approval'; title: string}> => {
     setForm(prev => ({...prev, saving: true, saveError: null}));
@@ -1172,6 +1198,10 @@ export function useFormFilling(editAgreementId?: string) {
     isNewLocation,
     setIsNewLocation,
     isLocationTypeAuto,
+    useAlternateLocation,
+    setUseAlternateLocation,
+    alternateLocation,
+    setAlternateLocation,
     priorFarRedline,
     priorFarGreenline,
     goToStep,
