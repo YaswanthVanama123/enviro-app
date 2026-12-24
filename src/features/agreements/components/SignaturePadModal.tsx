@@ -712,7 +712,7 @@ export function SignaturePadModal({
               style={styles.tabsScroll}
             >
               <View style={styles.tabs}>
-                {(['type', 'saved', 'upload', 'draw'] as const).map(key => (
+                {(['type', 'draw', 'saved', 'upload'] as const).map(key => (
                   <TouchableOpacity
                     key={key}
                     style={[styles.tab, method === key && styles.tabActive]}

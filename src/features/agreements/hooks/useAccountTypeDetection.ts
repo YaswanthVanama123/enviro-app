@@ -138,8 +138,6 @@ export interface UseAccountTypeDetectionOptions {
 
   initialCacheLoadedFromSaved?: boolean;
 
-  // Mapbox-selected location for a company not yet mapped to RouteStar.
-  // When set, detection uses this address instead of the mapped customer's.
   alternateLocation?: ManualLocation | null;
 }
 
@@ -205,10 +203,6 @@ export function useAccountTypeDetection({
     prevBiginCompanyIdRef.current = biginCompanyId;
   }, [biginCompanyId]);
 
-  // The very first observation of a non-null alternateLocation is treated as
-  // a restore (not a user change) when a saved cache was already hydrated —
-  // otherwise reopening a saved draft would immediately wipe out a cache that
-  // was already calculated for that exact location.
   useEffect(() => {
     const key = alternateLocation ? `${alternateLocation.lat},${alternateLocation.lng}` : '';
     const isFirstObservation = prevAlternateLocationKeyRef.current === null;
@@ -243,8 +237,8 @@ export function useAccountTypeDetection({
   }, [getUniqueFrequencies, accountTypeCache]);
 
   const detectAccountTypes = useCallback(async () => {
-    if (!biginCompanyId) {
-      console.log('[ACCOUNT-TYPE-MOBILE] No biginCompanyId, skipping detection');
+    if (!biginCompanyId && !alternateLocation) {
+      console.log('[ACCOUNT-TYPE-MOBILE] No biginCompanyId or alternateLocation, skipping detection');
       return;
     }
 
@@ -332,7 +326,7 @@ export function useAccountTypeDetection({
   }, [biginCompanyId, agreementId, accountTypeCache, alternateLocation, getMissingFrequencies]);
 
   useEffect(() => {
-    if (!autoDetect || !biginCompanyId || isDetecting) {
+    if (!autoDetect || (!biginCompanyId && !alternateLocation) || isDetecting) {
       return;
     }
 
@@ -347,7 +341,7 @@ export function useAccountTypeDetection({
       console.log('[ACCOUNT-TYPE-MOBILE] Auto-detecting for missing frequencies:', missingFrequencies);
       detectAccountTypes();
     }
-  }, [autoDetect, biginCompanyId, getMissingFrequencies, isDetecting, detectAccountTypes]);
+  }, [autoDetect, biginCompanyId, alternateLocation, getMissingFrequencies, isDetecting, detectAccountTypes]);
 
   const getAccountTypeForService = useCallback(
     (serviceData: any): AccountType | null => {

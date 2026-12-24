@@ -177,9 +177,6 @@ export function useFormFilling(editAgreementId?: string) {
   const [payrollLock, setPayrollLock] = useState<{addedToPayroll?: boolean; periodLabel?: string} | null>(null);
   const [isNewLocation, setIsNewLocation] = useState<boolean>(true);
   const [isLocationTypeAuto, setIsLocationTypeAuto] = useState<boolean>(false);
-  // Alternate (Mapbox-selected) company location for companies not yet mapped
-  // to a RouteStar customer. Distinct from `isNewLocation` above, which is an
-  // unrelated FAR-carryover toggle for already-mapped companies.
   const [useAlternateLocation, setUseAlternateLocationState] = useState<boolean>(false);
   const [alternateLocation, setAlternateLocation] = useState<{formattedAddress: string; lat: number; lng: number} | null>(null);
   const setUseAlternateLocation = useCallback((value: boolean) => {
@@ -898,11 +895,7 @@ export function useFormFilling(editAgreementId?: string) {
       priorFarGreenline,
     );
     const years = form.contractMonths > 0 ? form.contractMonths / 12 : 1;
-    // Commission/quota only count once the Bigin company is mapped to a RouteStar
-    // customer, or a Mapbox-selected alternate location was provided for a
-    // company that isn't mapped yet. Bigin-connected-but-unmapped-and-no-location
-    // agreements must NOT be calculated.
-    const canCalculate = !!form.biginCompanyId && (isRouteStarMapped || !!alternateLocation);
+    const canCalculate = (!!form.biginCompanyId && isRouteStarMapped) || !!alternateLocation;
     // Previously-saved commission is still preserved so a draft re-save never wipes it.
     const hasBiginCommission = canCalculate || !!form.loadedCommission;
     const commission: CommissionData | null = canCalculate

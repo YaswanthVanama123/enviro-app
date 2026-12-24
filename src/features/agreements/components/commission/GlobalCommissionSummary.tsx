@@ -76,7 +76,6 @@ interface GlobalCommissionSummaryProps {
   addedToPayroll?: boolean;
   payrollPeriodLabel?: string;
   embedded?: boolean;
-  // Mapbox-selected location for a company not yet mapped to RouteStar.
   useAlternateLocation?: boolean;
   onUseAlternateLocationChange?: (value: boolean) => void;
   alternateLocation?: MapboxAddressResult | null;
@@ -225,7 +224,7 @@ export function GlobalCommissionSummary({
     return null;
   }
 
-  if (!isCompanyMapped) {
+  if (!isCompanyMapped && !alternateLocation) {
     return (
       <View style={styles.container}>
         <View style={styles.header}>
@@ -255,6 +254,7 @@ export function GlobalCommissionSummary({
         <View style={styles.warnBox}>
           <Text style={styles.warnText}>Please connect to Bigin to calculate commission.</Text>
         </View>
+        {alternateLocationControls}
         {error && (
           <View style={styles.errorBox}>
             <Text style={[styles.errorText, styles.infoTextFlex]}>{error}</Text>
